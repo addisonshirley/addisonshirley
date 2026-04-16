@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber-Wordle Unlimited</title>
+    <style>
+        :root {
+            --correct: #00d4ff;
+            --present: #9d00ff;
+            --absent: #2a2a2e;
+            --bg-color: #121214;
+            --text-main: #ffffff;
+            --tile-border: #3e3e42;
+            --key-bg: #333336;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 20px;
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: var(--correct);
+        }
+
+        #message { height: 30px; margin-bottom: 10px; color: var(--present); font-weight: bold; }
+
+        #game-board {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            grid-gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .row { display: grid; grid-template-columns: repeat(5, 1fr); grid-gap: 8px; }
+
+        .tile {
+            width: 55px; height: 55px;
+            border: 2px solid var(--tile-border);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 28px; font-weight: bold; text-transform: uppercase;
+        }
+
+        /* Keyboard Styles */
+        #keyboard { width: 100%; max-width: 500px; padding: 10px; }
+        .keyboard-row { display: flex; margin-bottom: 8px; justify-content: center; }
+        .key {
+            background-color: var(--key-bg);
+            border-radius: 6px; margin: 0 3px;
+            height: 50px; flex: 1;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; font-weight: bold;
+        }
+        .key.wide { flex: 1.5; font-size: 12px; }
+
+        /* Button Container */
+        .controls { display: flex; gap: 10px; margin-top: 20px; }
+        button {
+            padding: 12px 20px;
+            border: none; border-radius: 8px;
+            font-weight: bold; cursor: pointer;
+            text-transform: uppercase;
+        }
+        .btn-new { background: var(--correct); color: #000; }
+        .btn-retry { background: var(--present); color: #fff; display: none; }
+
+        /* States */
+        [data-state="active"] { border-color: var(--correct); }
+        [data-state="correct"] { background-color: var(--correct) !important; color: #000; border: none; }
+        [data-state="present"] { background-color: var(--present) !important; color: #fff; border: none; }
+        [data-state="absent"] { background-color: var(--absent) !important; color: #555; border: none; }
+    </style>
+</head>
+<body>
+
+    <header>CYBER-WORDLE</header>
+    <nav class="common">
+        <a href="index.html">Home Page</a>
+        <a href="fromScrath.html">Concerts</a>
+    </nav>
+    <div id="message"></div>
+    
+    <div id="game-board"></div>
+
+    <div id="keyboard">
+        <div class="keyboard-row" id="row-1"></div>
+        <div class="keyboard-row" id="row-2"></div>
+        <div class="keyboard-row" id="row-3"></div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-new" onclick="startNewGame()">New Game</button>
+        <button id="retry-btn" class="btn-retry" onclick="retrySameWord()">Keep Trying This Word</button>
+    </div>
+
+    <script>
+        const wordList = ["CYBER", "SPACE", "GHOST", "LASER", "PILOT", "NIGHT", "POWER", "LOGIC"];
+        let targetWord, currentAttempt, currentTile, gameOver, guesses;
+
+        const keys = [
+            ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+            ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+            ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'DEL']
+        ];
+
+        function startNewGame() {
+            targetWord = wordList[Math.floor(Math.random() * wordList.length)];
+            resetBoard();
+        }
+
+        function retrySameWord() {
+            resetBoard();
+        }
+
+        function resetBoard() {
+            currentAttempt = 0; currentTile = 0; gameOver = false;
+            guesses = Array.from({ length: 6 }, () => Array(5).fill(""));
+            document.getElementById('message').textContent = "";
+            document.getElementById('retry-btn').style.display = "none";
+            
+            // Build Board
+            const board = document.getElementById('game-board');
+            board.innerHTML = "";
+            for (let i = 0; i < 6; i++) {
+                const row = document.createElement('div');
+                row.className = 'row';
+                for (let j = 0; j < 5; j++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.id = `tile-${i}-${j}`;
+                    row.appendChild(tile);
+                }
+                board.appendChild(row);
+            }
+            renderKeyboard();
+        }
+
+        function renderKeyboard() {
+            keys.forEach((row, i) => {
+                const rowEl = document.getElementById(`row-${i + 1}`);
+                rowEl.innerHTML = "";
+                row.forEach(key => {
+                    const btn = document.createElement('div');
+                    btn.className = 'key' + (key.length > 1 ? ' wide' : '');
+                    btn.textContent = key;
+                    btn.id = `key-${key}`;
+                    btn.onclick = () => handleInput(key === 'DEL' ? 'BACKSPACE' : key);
+                    rowEl.appendChild(btn);
+                });
+            });
+        }
+
+        function handleInput(key) {
+            if (gameOver) return;
+            if (key === 'ENTER') submitGuess();
+            else if (key === 'BACKSPACE') removeLetter();
+            else if (/^[A-Z]$/.test(key) && currentTile < 5) addLetter(key);
+        }
+
+        function addLetter(letter) {
+            guesses[currentAttempt][currentTile] = letter;
+            document.getElementById(`tile-${currentAttempt}-${currentTile}`).textContent = letter;
+            document.getElementById(`tile-${currentAttempt}-${currentTile}`).setAttribute('data-state', 'active');
+            currentTile++;
+        }
+
+        function removeLetter() {
+            if (currentTile > 0) {
+                currentTile--;
+                guesses[currentAttempt][currentTile] = "";
+                const tile = document.getElementById(`tile-${currentAttempt}-${currentTile}`);
+                tile.textContent = "";
+                tile.removeAttribute('data-state');
+            }
+        }
+
+        function submitGuess() {
+            if (currentTile !== 5) return;
+            const guess = guesses[currentAttempt].join("");
+            
+            guess.split("").forEach((letter, i) => {
+                const tile = document.getElementById(`tile-${currentAttempt}-${i}`);
+                const key = document.getElementById(`key-${letter}`);
+                let state = "absent";
+                if (letter === targetWord[i]) state = "correct";
+                else if (targetWord.includes(letter)) state = "present";
+
+                tile.setAttribute('data-state', state);
+                if (key.getAttribute('data-state') !== 'correct') key.setAttribute('data-state', state);
+            });
+
+            if (guess === targetWord) {
+                document.getElementById('message').textContent = "ACCESS GRANTED";
+                gameOver = true;
+            } else if (currentAttempt === 5) {
+                document.getElementById('message').textContent = "SYSTEM LOCKED";
+                document.getElementById('retry-btn').style.display = "block";
+                gameOver = true;
+            } else {
+                currentAttempt++;
+                currentTile = 0;
+            }
+        }
+
+        document.addEventListener('keydown', (e) => handleInput(e.key.toUpperCase()));
+        startNewGame();
+    </script>
+</body>
+</html>

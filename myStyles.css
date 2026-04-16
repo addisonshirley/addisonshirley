@@ -1,0 +1,58 @@
+.header{
+    background-color: plum;
+    color: whitesmoke;
+    height: 100px;
+    line-height: 100px;
+    text-align: center;
+}
+
+.mainbody{
+    background-color: rgb(244, 234, 242);
+    text-align: center;
+}
+img{
+    display: block;
+    width: 50%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.footer{
+    background-color: darkgrey;
+    color: white;
+    height: 25px;
+    line-height: 25px;
+    position: fixed;
+    bottom: 0px;
+    right: 0px;
+    left: 0px;
+}
+
+.common{
+   
+    font-family: 'Times New Roman', Times, serif;
+color: rgb(82, 80, 80);
+line-height: 25px;
+text-align: auto;
+background-color: rgb(244, 234, 242);
+
+}
+
+nav{
+    background-color: lightgray;
+    padding: 10px;
+    overflow: hidden;
+}
+
+nav a{
+    color: rgb(134, 133, 133);
+    padding: 10px;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: bold;
+    float: left;
+}
+
+nav a:hover{
+    background-color: rgb(216, 215, 215);
+}
